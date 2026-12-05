@@ -1,0 +1,30 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: eventgate
+      POSTGRES_USER: eventgate
+      POSTGRES_PASSWORD: eventgate
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U eventgate"]
+      interval: 3s
+      retries: 10
+  web:
+    build: .
+    # gunicorn with several workers (not runserver) so load tests resemble production
+    command: sh -c "python manage.py migrate && python manage.py collectstatic --no-input && gunicorn config.wsgi:application -b 0.0.0.0:8000 -w 4"
+    environment:
+      DEBUG: "0"                      # DEBUG=1 records every SQL query in memory and skews results
+      SECRET_KEY: dev-only-change-me
+      SECURE_SSL_REDIRECT: "0"        # plain http on localhost
+      ALLOWED_HOSTS: localhost,127.0.0.1
+      DATABASE_URL: postgres://eventgate:eventgate@db:5432/eventgate
+    volumes:
+      - ./backend:/app                # generated migrations land on your machine
+      - ./loadtest:/loadtest
+    ports: ["8000:8000"]
+    depends_on:
+      db: {condition: service_healthy}
+volumes:
+  pgdata:

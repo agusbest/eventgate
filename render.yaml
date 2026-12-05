@@ -1,11 +1,7 @@
-# Blueprint: PostgreSQL + Django API + static React site.
-# Every resource sets `plan` explicitly so nothing is created on a paid plan by accident.
-databases:
-  - name: eventgate-db
-    plan: free
-    databaseName: eventgate
-    user: eventgate
-
+# Blueprint Render: Django API + React static site.
+# Database PostgreSQL dari Neon lewat DATABASE_URL (tidak dibuat oleh Render).
+# Render membaca file ini saat Anda pilih New > Blueprint dan menghubungkan repo GitHub.
+# Setiap resource menyetel `plan` secara eksplisit agar tidak terbuat di paket berbayar tanpa sengaja.
 services:
   - type: web
     name: eventgate-api
@@ -33,7 +29,6 @@ services:
   - type: web
     name: eventgate-web
     runtime: static
-    region: singapore
     rootDir: frontend
     buildCommand: npm install && npm run build
     staticPublishPath: dist

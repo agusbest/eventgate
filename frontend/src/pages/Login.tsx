@@ -7,13 +7,16 @@ import { homePathFor } from "../auth/paths";
 import { Alert } from "../components/ui";
 
 // Demo logins are created by `python manage.py seed_demo`.
-// Shown only in `npm run dev` or when VITE_SHOW_DEMO_LOGINS=true. Never enable this on a public deployment.
-const SHOW_DEMO = import.meta.env.DEV || import.meta.env.VITE_SHOW_DEMO_LOGINS === "true";
+// Shown in `npm run dev`, or on a deployment that sets VITE_SHOW_DEMO_LOGINS=true.
+const IS_DEV = import.meta.env.DEV;
+const SHOW_DEMO = IS_DEV || import.meta.env.VITE_SHOW_DEMO_LOGINS === "true";
 const DEMO_PASSWORD = "Demo-Pass-123";
+
+// The organizer can export every registrant's personal data, so its password is never public on a deployment.
 const DEMO_ACCOUNTS = [
-  { username: "demo_attendee", role: "Attendee", hint: "Browse events, book a ticket, show the QR code" },
-  { username: "demo_staff", role: "Staff", hint: "Scan tickets at the gate" },
-  { username: "demo_organizer", role: "Organizer", hint: "Live report and CSV export" },
+  { username: "demo_attendee", role: "Attendee", hint: "Browse events, book a ticket, show the QR code", localOnly: false },
+  { username: "demo_staff", role: "Staff", hint: "Scan tickets at the gate", localOnly: false },
+  { username: "demo_organizer", role: "Organizer", hint: "Live report and CSV export", localOnly: true },
 ];
 
 export default function Login() {
@@ -45,6 +48,8 @@ export default function Login() {
     void submit(username, password);
   }
 
+  const demoAccounts = DEMO_ACCOUNTS.filter((a) => IS_DEV || !a.localOnly);
+
   return (
     <main className="container narrow">
       <h1>EventGate</h1>
@@ -65,12 +70,12 @@ export default function Login() {
 
       {SHOW_DEMO && (
         <section className="card" aria-labelledby="demo-title">
-          <h2 id="demo-title">Demo accounts (testing only)</h2>
+          <h2 id="demo-title">Demo accounts</h2>
           <p className="muted">
-            Created by <code>python manage.py seed_demo</code>. Password for all: <code>{DEMO_PASSWORD}</code>
+            Password for these accounts: <code>{DEMO_PASSWORD}</code>
           </p>
           <ul className="list tight">
-            {DEMO_ACCOUNTS.map((a) => (
+            {demoAccounts.map((a) => (
               <li key={a.username} className="row">
                 <div>
                   <strong>{a.role}</strong> · <code>{a.username}</code>
@@ -91,6 +96,12 @@ export default function Login() {
               </li>
             ))}
           </ul>
+          {!IS_DEV && (
+            <p className="muted">
+              This is a demo environment: please don't enter real personal data. The organizer account is not public
+              because it can export attendee data; credentials are available on request.
+            </p>
+          )}
         </section>
       )}
     </main>

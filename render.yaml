@@ -40,6 +40,6 @@ services:
     envVars:
       - key: NODE_VERSION
         value: 20.18.0
-      # URL publik API, mis. https://eventgate-api.onrender.com (tanpa / di akhir)
+      # URL publik API, mis. https://eventgate-api-ckjs.onrender.com (tanpa / di akhir)
       - key: VITE_API_URL
         sync: false

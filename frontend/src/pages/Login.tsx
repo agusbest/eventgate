@@ -8,15 +8,16 @@ import { Alert } from "../components/ui";
 
 // Demo logins are created by `python manage.py seed_demo`.
 // Shown in `npm run dev`, or on a deployment that sets VITE_SHOW_DEMO_LOGINS=true.
+// Set VITE_HIDE_DEMO_ORGANIZER=true to hide the organizer button (use with a private DEMO_ORGANIZER_PASSWORD).
 const IS_DEV = import.meta.env.DEV;
 const SHOW_DEMO = IS_DEV || import.meta.env.VITE_SHOW_DEMO_LOGINS === "true";
+const HIDE_ORGANIZER = import.meta.env.VITE_HIDE_DEMO_ORGANIZER === "true";
 const DEMO_PASSWORD = "Demo-Pass-123";
 
-// The organizer can export every registrant's personal data, so its password is never public on a deployment.
 const DEMO_ACCOUNTS = [
-  { username: "demo_attendee", role: "Attendee", hint: "Browse events, book a ticket, show the QR code", localOnly: false },
-  { username: "demo_staff", role: "Staff", hint: "Scan tickets at the gate", localOnly: false },
-  { username: "demo_organizer", role: "Organizer", hint: "Live report and CSV export", localOnly: true },
+  { username: "demo_attendee", role: "Attendee", hint: "Browse events, book a ticket, show the QR code" },
+  { username: "demo_staff", role: "Staff", hint: "Scan tickets at the gate" },
+  { username: "demo_organizer", role: "Organizer", hint: "Live report and CSV export" },
 ];
 
 export default function Login() {
@@ -48,7 +49,7 @@ export default function Login() {
     void submit(username, password);
   }
 
-  const demoAccounts = DEMO_ACCOUNTS.filter((a) => IS_DEV || !a.localOnly);
+  const demoAccounts = DEMO_ACCOUNTS.filter((a) => !(HIDE_ORGANIZER && a.role === "Organizer"));
 
   return (
     <main className="container narrow">
@@ -98,8 +99,8 @@ export default function Login() {
           </ul>
           {!IS_DEV && (
             <p className="muted">
-              This is a demo environment: please don't enter real personal data. The organizer account is not public
-              because it can export attendee data; credentials are available on request.
+              Demo environment with public test accounts: please don't enter real personal data. Demo data is reset on
+              every deploy.
             </p>
           )}
         </section>

@@ -4,10 +4,10 @@
     python manage.py seed_demo --force --reset ...  # deployed demo (see build.sh, SEED_DEMO=1)
 
 Safe to run repeatedly. It refuses to run when DEBUG is off unless --force is given, because the
-attendee/staff passwords are public.
+demo passwords are public.
 
-The organizer can export every registrant's personal data, so on a deployed database its password is
-NOT the public one: it is read from DEMO_ORGANIZER_PASSWORD, and the account is skipped if that is unset.
+All three demo accounts use the public password. To keep the organizer private on a deployment, set
+DEMO_ORGANIZER_PASSWORD to a secret value (and hide its button with VITE_HIDE_DEMO_ORGANIZER=true).
 """
 import os
 from datetime import timedelta
@@ -46,14 +46,10 @@ class Command(BaseCommand):
                 "Use --force only on a throwaway database."
             )
 
-        # Local: everything uses the public password. Deployed: the organizer needs its own secret.
-        organizer_password = os.environ.get("DEMO_ORGANIZER_PASSWORD") or (PASSWORD if settings.DEBUG else None)
+        organizer_password = os.environ.get("DEMO_ORGANIZER_PASSWORD") or PASSWORD
 
-        users, skipped = {}, []
+        users = {}
         for username, role, first, last in ACCOUNTS:
-            if role == User.Role.ORGANIZER and organizer_password is None:
-                skipped.append(username)
-                continue
             user, _ = User.objects.get_or_create(username=username)
             user.role = role
             user.first_name, user.last_name = first, last
@@ -88,9 +84,7 @@ class Command(BaseCommand):
         self.stdout.write(
             f"  Event: {event.name} (id {event.id}), tickets: Regular x{options['regular_quota']}, VIP x{options['vip_quota']}"
         )
-        self.stdout.write(f"  Password for demo_staff and demo_attendee: {PASSWORD}")
+        private = "DEMO_ORGANIZER_PASSWORD" if os.environ.get("DEMO_ORGANIZER_PASSWORD") else None
+        self.stdout.write(f"  Public password: {PASSWORD}" + (f" (organizer uses {private})" if private else ""))
         for username, role, *_ in ACCOUNTS:
-            if username in users:
-                self.stdout.write(f"  {role.label:<15} {username}")
-        for username in skipped:
-            self.stdout.write(self.style.WARNING(f"  Skipped {username}: set DEMO_ORGANIZER_PASSWORD to create it."))
+            self.stdout.write(f"  {role.label:<15} {username}")

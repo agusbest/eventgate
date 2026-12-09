@@ -29,6 +29,11 @@ export default function EventReport() {
         <Link to="/admin">← All events</Link>
       </p>
       <h1>{event.data?.name ?? `Event ${id}`}</h1>
+      <p>
+        <Link className="btn btn-small" to={`/admin/events/${id}/board`}>
+          Open live board (tablet / large display)
+        </Link>
+      </p>
       <p className="muted" aria-live="off">
         Live: refreshes every 5 seconds · updated {formatTime(report.dataUpdatedAt)}
         {report.isFetching ? " · refreshing…" : ""}

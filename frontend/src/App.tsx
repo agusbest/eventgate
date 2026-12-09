@@ -1,16 +1,21 @@
+import { Suspense, lazy } from "react";
 import { Link, Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "./auth/AuthContext";
 import { RequireRole } from "./auth/RequireRole";
 import { homePathFor } from "./auth/paths";
 import AppLayout from "./components/AppLayout";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Loading } from "./components/ui";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
-import Events from "./pages/attendee/Events";
-import Tickets from "./pages/attendee/Tickets";
-import Dashboard from "./pages/organizer/Dashboard";
-import EventReport from "./pages/organizer/EventReport";
-import Scan from "./pages/staff/Scan";
+
+// Screens are split into their own chunks: a phone only downloads the code of the role that is using it.
+const Events = lazy(() => import("./pages/attendee/Events"));
+const Tickets = lazy(() => import("./pages/attendee/Tickets"));
+const Scan = lazy(() => import("./pages/staff/Scan"));
+const Dashboard = lazy(() => import("./pages/organizer/Dashboard"));
+const EventReport = lazy(() => import("./pages/organizer/EventReport"));
+const Board = lazy(() => import("./pages/organizer/Board"));
 
 function HomeRedirect() {
   const { user, loading } = useAuth();
@@ -34,6 +39,20 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
+
+      {/* full-screen live board: no app chrome, meant for tablets and large displays */}
+      <Route
+        path="/admin/events/:id/board"
+        element={
+          <RequireRole roles={["organizer"]}>
+            <ErrorBoundary>
+              <Suspense fallback={<Loading />}>
+                <Board />
+              </Suspense>
+            </ErrorBoundary>
+          </RequireRole>
+        }
+      />
 
       <Route element={<AppLayout />}>
         <Route path="/" element={<HomeRedirect />} />

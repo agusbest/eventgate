@@ -8,4 +8,19 @@ export default defineConfig({
     port: 5173,
     proxy: { "/api": "http://localhost:8000" },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        // Vendor code changes rarely: separate chunks stay cached across deploys.
+        manualChunks: {
+          react: ["react", "react-dom", "react-router-dom"],
+          query: [
+            "@tanstack/react-query",
+            "@tanstack/react-query-persist-client",
+            "@tanstack/query-sync-storage-persister",
+          ],
+        },
+      },
+    },
+  },
 });

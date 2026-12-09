@@ -93,3 +93,45 @@ th, td { text-align: left; padding: .5rem; border-bottom: 1px solid var(--border
 progress { width: 7rem; vertical-align: middle; }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* ------------------------------------------------------------------ accessibility helpers */
+.skip-link { position: absolute; left: -999px; top: 0; z-index: 100; padding: .5rem 1rem; border-radius: 0 0 8px 0; background: var(--primary); color: var(--primary-fg); }
+.skip-link:focus { left: 0; }
+main:focus { outline: none; }
+
+/* ------------------------------------------------------------------ tablets (768px and up) */
+@media (min-width: 768px) {
+  .container { max-width: 960px; padding-left: 1.5rem; padding-right: 1.5rem; }
+  .container.narrow { max-width: 420px; }
+  /* event, ticket and dashboard lists become a grid of cards */
+  main.container > section > ul.list { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); align-items: start; }
+  .scanner-view { max-width: 480px; }
+  .result-wrap { min-height: 8rem; }
+}
+
+/* ------------------------------------------------------------------ large displays (1200px and up) */
+@media (min-width: 1200px) {
+  body { font-size: 18px; }
+  .container { max-width: 1180px; }
+  .container.narrow { max-width: 460px; }
+  h1 { font-size: 2rem; }
+  .btn, input { min-height: 48px; }
+}
+
+/* ------------------------------------------------------------------ live board: readable from a distance */
+.board-page { min-height: 100vh; padding: clamp(1rem, 3vw, 3rem); background: var(--bg); color: var(--fg); }
+.board-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
+.board h1 { font-size: clamp(1.75rem, 4vw, 3.5rem); margin: 0 0 .25rem; line-height: 1.1; }
+.board-status { margin: .25rem 0 0; font-size: clamp(1rem, 1.6vw, 1.5rem); color: var(--muted); }
+.board-status-warn { display: inline-block; padding: .25rem .75rem; border-radius: 999px; background: var(--warn-bg); color: var(--warn); }
+.board-actions { display: flex; gap: .5rem; }
+.board-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: clamp(1rem, 2vw, 2rem); margin: clamp(1rem, 3vw, 2.5rem) 0; }
+.board-stat { display: grid; padding: clamp(1rem, 2.5vw, 2.5rem); background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); }
+.board-value { font-size: clamp(3rem, 9vw, 8rem); font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.board-of { font-size: .45em; font-weight: 500; color: var(--muted); }
+.board-label { font-size: clamp(1.1rem, 2vw, 2rem); color: var(--muted); }
+.board-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: clamp(.75rem, 1.5vw, 1.5rem); }
+.board-row { display: grid; grid-template-columns: minmax(8rem, 1fr) 3fr auto; gap: 1rem; align-items: center; font-size: clamp(1.1rem, 2vw, 2rem); font-variant-numeric: tabular-nums; }
+.bar { height: clamp(.9rem, 1.6vw, 1.75rem); background: var(--border); border-radius: 999px; overflow: hidden; }
+.bar-fill { height: 100%; background: var(--primary); transition: width .4s ease; }
+@media (max-width: 600px) { .board-row { grid-template-columns: 1fr; } }

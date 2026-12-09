@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "gen:api": "openapi-typescript http://localhost:8000/api/schema/ -o src/api/schema.d.ts"
   },
   "dependencies": {
     "@tanstack/query-sync-storage-persister": "^5.51.0",
@@ -23,6 +24,7 @@
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^4.3.1",
+    "openapi-typescript": "^7.4.0",
     "typescript": "^5.5.3",
     "vite": "^5.4.0"
   }

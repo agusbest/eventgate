@@ -18,3 +18,12 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
     </PersistQueryClientProvider>
   </React.StrictMode>,
 );
+
+// PWA: cache the app shell so the app opens without signal. Production builds only (it would get in the way of dev).
+if ("serviceWorker" in navigator && import.meta.env.PROD) {
+  window.addEventListener("load", () => {
+    void navigator.serviceWorker.register("/sw.js").catch(() => {
+      /* unsupported or blocked: the app works the same without it */
+    });
+  });
+}

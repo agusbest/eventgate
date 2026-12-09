@@ -1,49 +1,91 @@
 # EventGate frontend
 
-React 18 + TypeScript + Vite, TanStack Query, React Router. One app, a route per role.
+React 18 + TypeScript + Vite, TanStack Query, React Router. One app, a route per role, mobile-first, with a live
+board for tablets and large displays.
 
 | Role | Routes | What they do |
 |---|---|---|
-| attendee | `/events`, `/tickets` | browse events, book a ticket, show QR (works offline) |
+| attendee | `/events`, `/tickets` | browse events, book a ticket, show the QR code (works offline) |
 | staff | `/scan` | scan QR codes at the gate, offline queue with auto-sync |
-| organizer | `/admin`, `/admin/events/:id`, `/scan` | live report (polls every 5s), CSV export |
+| organizer | `/admin`, `/admin/events/:id`, `/admin/events/:id/board`, `/scan` | live report, CSV export, full-screen live board |
 
 ## Run
 
-Needs Node 18+ and the Django API running on `localhost:8000` (with the `/api/auth/me/` endpoint, see below).
+Needs Node 18+ and the Django API running on `localhost:8000`.
 
 ```bash
 npm install
 npm run dev        # http://localhost:5173, /api is proxied to Django
 npm run typecheck
 npm run build
+npm run preview    # serves the production build (the service worker only runs here, not in dev)
 ```
 
-## Manual test flow
+## What this app is built for
 
-1. Attendee: sign up at `/signup`, book a ticket at `/events`, open `/tickets`.
-2. In another browser profile (or private window) log in as a `staff` user assigned to that event (Django admin).
-3. On `/scan` paste the attendee's code in the manual field (use "Can't scan? Show the code" -> Copy) and press *Check in*. A second scan shows "Already checked in".
-4. Offline: in DevTools -> Network switch to *Offline*, scan again. The scan is queued; go back online and it syncs.
-5. Organizer: open `/admin/events/<id>` and watch the numbers move; try the CSV export, then look at the audit log in Django admin.
+| Requirement | How it is handled |
+|---|---|
+| Route per user role, mobile-first | `RequireRole` guards, role-specific navigation, CSS written mobile-first |
+| TanStack Query with clear loading, error and offline states | hooks in `src/api/hooks.ts`; `Loading`, `ErrorState`, offline banner; `offlineFirst` queries; 4xx not retried, network errors retried |
+| Screens for tablets and large displays | grid layouts from 768px, larger type and targets from 1200px, and the live board (`/admin/events/:id/board`) with `clamp()`-sized numbers readable from a distance |
+| Recover by themselves after network drops | the board polls every 5 s, keeps the last data on screen with a "Reconnecting..." status and catches up on reconnect; scans made offline are queued and replayed in order |
+| Accessibility | skip link, labelled forms, 44px targets (48px on large screens), `aria-live` scan results that do not rely on colour alone, visible focus, reduced motion, dark mode |
+| Performance on low-end phones | every screen is its own chunk (a phone downloads only its role's code), the camera library loads only when the camera starts, vendor chunks cache across deploys |
+| PWA | web app manifest and a service worker that caches the app shell, so the app opens without signal |
+| Typed API | hand-written types in `src/api/types.ts`; `npm run gen:api` generates `src/api/schema.d.ts` from the OpenAPI schema of the Django API |
 
 ## Design decisions
 
-- **Role routing:** `RequireRole` guards each route; the role comes from `/api/auth/me/`. The backend is still the source of truth for permissions, the guard is only UX.
-- **Server state in TanStack Query:** hooks in `src/api/hooks.ts`, mutations invalidate the affected queries. 4xx errors are not retried, network errors are.
-- **Offline:** queries use `networkMode: "offlineFirst"`. Only the attendee's own tickets are persisted to localStorage, so the QR code opens with no signal. The staff profile is cached so the scanner reopens offline.
-- **Scan queue (`src/lib/scanQueue.ts`):** failed-by-network scans go to localStorage and replay in order when connectivity returns. Replaying is safe because the server's check-in is idempotent. Server-rejected scans are dropped from the queue and shown to the staff member.
-- **Auth refresh:** one in-flight refresh shared by concurrent requests; an offline refresh failure does not log the user out.
-- **Typed API:** hand-written types in `src/api/types.ts`. A natural next step is generating them from the drf-spectacular schema (`/api/schema/`) with `openapi-typescript`.
-- **Accessibility:** labelled form fields, 44px tap targets, `aria-live` scan results that do not rely on colour alone, reduced-motion and dark-mode support.
+- **Offline data:** only the attendee's own tickets are persisted (localStorage), so the QR code opens at a venue without signal. Events, reports and anything with personal data stay in memory.
+- **Scan queue (`src/lib/scanQueue.ts`):** scans that fail because of the network are stored and replayed in order. Replaying is safe because the server's check-in is idempotent. Scans the server rejects are dropped from the queue and shown to the staff member.
+- **Service worker (`public/sw.js`):** pages are network-first (a new deploy shows up immediately) and fall back to the cached shell offline; hashed assets are cache-first. API calls are never cached by the worker.
+- **Auth refresh:** one in-flight refresh shared by concurrent requests; a refresh that fails because of the network does not log the user out.
+- **Board:** a separate route without app chrome, with a wake lock (where the browser allows it) and a full-screen button, for a wall display or a tablet on a stand.
+
+## Generate the API types
+
+With the Django API running locally:
+
+```bash
+npm install
+npm run gen:api
+```
+
+This writes `src/api/schema.d.ts`. The hand-written types stay the source of truth until the generated file is
+reviewed and committed.
+
+## Device and performance testing
+
+Automated checks do not replace a real phone. Record what you actually tested; do not fill rows you did not run.
+
+**Checklist (run it against the deployed HTTPS URL, so the camera works):**
+
+1. Log in as attendee on a phone, book a ticket, open *My tickets*, switch on airplane mode and reload: the QR code must still open.
+2. Log in as staff, scan a ticket with the camera, then repeat with airplane mode on and turn it off again: the queued scan must sync by itself.
+3. Open the live board on a tablet or a desktop browser in full screen, turn the network off for a minute and on again: the status must change to "Reconnecting..." and back to "Live" without touching the screen.
+4. Install the app (browser menu, *Install app* or *Add to Home screen*) and open it offline.
+
+**Device log**
+
+| Device | Browser | Scenario | Result | Notes |
+|---|---|---|---|---|
+| | | | | |
+
+**Lighthouse (Chrome DevTools, Lighthouse tab, Mobile, incognito window)**
+
+| Page | Performance | Accessibility | Best practices | Notes |
+|---|---|---|---|---|
+| /login | | | | |
+| /events (attendee) | | | | |
 
 ## Known limitations
 
 - Tokens live in `localStorage` (simple, but readable by any XSS). An httpOnly-cookie flow would be stricter.
 - Events and ticket types are created in the Django admin; the API has no endpoints for them yet.
+- No end-to-end browser tests yet (for example Playwright with the API mocked).
 - Phones need HTTPS (or localhost) to open the camera. The manual code field works anywhere.
 
 ## Deploy (static hosting, e.g. Render Static Site)
 
-Build command `npm install && npm run build`, publish directory `dist`, add a rewrite `/* -> /index.html`,
-and set `VITE_API_URL` to the API origin. On the API set `CORS_ALLOWED_ORIGINS` to the frontend URL.
+Build command `npm install && npm run build`, publish directory `dist`, rewrite `/* -> /index.html`, and set
+`VITE_API_URL` to the API origin. On the API set `CORS_ALLOWED_ORIGINS` to the frontend URL.

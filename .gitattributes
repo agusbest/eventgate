@@ -1,2 +1,5 @@
 # Shell scripts must keep LF endings or Render's Linux build fails with "bad interpreter".
 *.sh text eol=lf
+
+# Locust reports are generated files: keep them out of GitHub language statistics
+loadtest/results/** linguist-generated

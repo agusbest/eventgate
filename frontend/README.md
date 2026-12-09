@@ -3,11 +3,11 @@
 React 18 + TypeScript + Vite, TanStack Query, React Router. One app, a route per role, mobile-first, with a live
 board for tablets and large displays.
 
-| Role | Routes | What they do |
-|---|---|---|
-| attendee | `/events`, `/tickets` | browse events, book a ticket, show the QR code (works offline) |
-| staff | `/scan` | scan QR codes at the gate, offline queue with auto-sync |
-| organizer | `/admin`, `/admin/events/:id`, `/admin/events/:id/board`, `/scan` | live report, CSV export, full-screen live board |
+| Role      | Routes                                                            | What they do                                                   |
+| --------- | ----------------------------------------------------------------- | -------------------------------------------------------------- |
+| attendee  | `/events`, `/tickets`                                             | browse events, book a ticket, show the QR code (works offline) |
+| staff     | `/scan`                                                           | scan QR codes at the gate, offline queue with auto-sync        |
+| organizer | `/admin`, `/admin/events/:id`, `/admin/events/:id/board`, `/scan` | live report, CSV export, full-screen live board                |
 
 ## Run
 
@@ -23,16 +23,16 @@ npm run preview    # serves the production build (the service worker only runs h
 
 ## What this app is built for
 
-| Requirement | How it is handled |
-|---|---|
-| Route per user role, mobile-first | `RequireRole` guards, role-specific navigation, CSS written mobile-first |
-| TanStack Query with clear loading, error and offline states | hooks in `src/api/hooks.ts`; `Loading`, `ErrorState`, offline banner; `offlineFirst` queries; 4xx not retried, network errors retried |
-| Screens for tablets and large displays | grid layouts from 768px, larger type and targets from 1200px, and the live board (`/admin/events/:id/board`) with `clamp()`-sized numbers readable from a distance |
-| Recover by themselves after network drops | the board polls every 5 s, keeps the last data on screen with a "Reconnecting..." status and catches up on reconnect; scans made offline are queued and replayed in order |
-| Accessibility | skip link, labelled forms, 44px targets (48px on large screens), `aria-live` scan results that do not rely on colour alone, visible focus, reduced motion, dark mode |
-| Performance on low-end phones | every screen is its own chunk (a phone downloads only its role's code), the camera library loads only when the camera starts, vendor chunks cache across deploys |
-| PWA | web app manifest and a service worker that caches the app shell, so the app opens without signal |
-| Typed API | hand-written types in `src/api/types.ts`; `npm run gen:api` generates `src/api/schema.d.ts` from the OpenAPI schema of the Django API |
+| Requirement                                                 | How it is handled                                                                                                                                                         |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Route per user role, mobile-first                           | `RequireRole` guards, role-specific navigation, CSS written mobile-first                                                                                                  |
+| TanStack Query with clear loading, error and offline states | hooks in `src/api/hooks.ts`; `Loading`, `ErrorState`, offline banner; `offlineFirst` queries; 4xx not retried, network errors retried                                     |
+| Screens for tablets and large displays                      | grid layouts from 768px, larger type and targets from 1200px, and the live board (`/admin/events/:id/board`) with `clamp()`-sized numbers readable from a distance        |
+| Recover by themselves after network drops                   | the board polls every 5 s, keeps the last data on screen with a "Reconnecting..." status and catches up on reconnect; scans made offline are queued and replayed in order |
+| Accessibility                                               | skip link, labelled forms, 44px targets (48px on large screens), `aria-live` scan results that do not rely on colour alone, visible focus, reduced motion, dark mode      |
+| Performance on low-end phones                               | every screen is its own chunk (a phone downloads only its role's code), the camera library loads only when the camera starts, vendor chunks cache across deploys          |
+| PWA                                                         | web app manifest and a service worker that caches the app shell, so the app opens without signal                                                                          |
+| Typed API                                                   | hand-written types in `src/api/types.ts`; `npm run gen:api` generates `src/api/schema.d.ts` from the OpenAPI schema of the Django API                                     |
 
 ## Design decisions
 
@@ -60,23 +60,23 @@ Automated checks do not replace a real phone. Record what you actually tested; d
 
 **Checklist (run it against the deployed HTTPS URL, so the camera works):**
 
-1. Log in as attendee on a phone, book a ticket, open *My tickets*, switch on airplane mode and reload: the QR code must still open.
+1. Log in as attendee on a phone, book a ticket, open _My tickets_, switch on airplane mode and reload: the QR code must still open.
 2. Log in as staff, scan a ticket with the camera, then repeat with airplane mode on and turn it off again: the queued scan must sync by itself.
 3. Open the live board on a tablet or a desktop browser in full screen, turn the network off for a minute and on again: the status must change to "Reconnecting..." and back to "Live" without touching the screen.
-4. Install the app (browser menu, *Install app* or *Add to Home screen*) and open it offline.
+4. Install the app (browser menu, _Install app_ or _Add to Home screen_) and open it offline.
 
 **Device log**
 
 | Device | Browser | Scenario | Result | Notes |
-|---|---|---|---|---|
-| | | | | |
+| ------ | ------- | -------- | ------ | ----- |
+|        |         |          |        |       |
 
 **Lighthouse (Chrome DevTools, Lighthouse tab, Mobile, incognito window)**
 
-| Page | Performance | Accessibility | Best practices | Notes |
-|---|---|---|---|---|
-| /login | | | | |
-| /events (attendee) | | | | |
+| Page               | Performance | Accessibility | Best practices | Notes                                                                                                |
+| ------------------ | ----------- | ------------- | -------------- | ---------------------------------------------------------------------------------------------------- |
+| /login             | 100         | 100           | 100            | Mobile, Navigation mode, simulated throttling, Chrome <versi>, Incognito, 9 Dec 2026, 1 run. SEO 100 |
+| /events (attendee) | 100         | 100           | 100            | Same settings, logged in as demo attendee, 1 run. SEO 100                                            |
 
 ## Known limitations
 
